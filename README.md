@@ -21,6 +21,7 @@ swipe through it when the moment arrives.
 - Optional PowerPoint-era page transitions: fade, wipe, blinds, checkerboard, and spin.
 - Optional tap actions: invert, flash, beep, or advance to the next page.
 - Reduced-motion handling, keep-screen-awake presentation, and local persistence.
+- Optional, redacted crash reports controlled from Settings.
 
 ## Automation intents
 

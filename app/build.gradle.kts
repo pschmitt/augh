@@ -24,14 +24,14 @@ val buildDate =
 val configuredVersionCode =
     providers
         .gradleProperty("versionCode")
-        .orElse("1")
+        .orElse("1000001")
         .map { value ->
             value.toIntOrNull()?.takeIf { it > 0 }
                 ?: error("versionCode must be a positive integer")
         }
         .get()
 val configuredVersionName =
-    providers.gradleProperty("versionName").orElse("1.0.0").get().also { name ->
+    providers.gradleProperty("versionName").orElse("1.0.1").get().also { name ->
         require(name.isNotBlank()) { "versionName must not be blank" }
     }
 
@@ -51,6 +51,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BUILD_COMMIT", buildConfigString(buildCommit))
         buildConfigField("String", "BUILD_DATE", buildConfigString(buildDate))
+        buildConfigField(
+            "String",
+            "SENTRY_DSN",
+            buildConfigString(
+                "https://07db901f43209fd929a614683e8d351c@o4510765664501760.ingest.de.sentry.io/4512515431530576"
+            ),
+        )
     }
 
     buildTypes {
@@ -100,6 +107,7 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.splashscreen)
+    implementation(libs.sentry.android)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
@@ -109,4 +117,23 @@ dependencies {
     androidTestImplementation(libs.androidx.test.uiautomator)
     androidTestImplementation(libs.fastlane.screengrab)
     testImplementation(libs.junit)
+}
+
+// Upload R8 mappings when CI supplies its Sentry token. Keep plugin instrumentation and telemetry
+// disabled; the app initializes the SDK itself and strips event data before it is sent.
+apply(plugin = "io.sentry.android.gradle")
+
+extensions.configure<io.sentry.android.gradle.extensions.SentryPluginExtension> {
+    org.set("brknlol")
+    projectName.set("augh")
+    includeProguardMapping.set(true)
+    autoUploadProguardMapping.set(!System.getenv("SENTRY_AUTH_TOKEN").isNullOrBlank())
+    uploadNativeSymbols.set(false)
+    includeNativeSources.set(false)
+    includeSourceContext.set(false)
+    includeDependenciesReport.set(false)
+    telemetry.set(false)
+    ignoredBuildTypes.set(setOf("debug"))
+    tracingInstrumentation { enabled.set(false) }
+    autoInstallation { enabled.set(false) }
 }

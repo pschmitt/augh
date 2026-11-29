@@ -1,5 +1,16 @@
 # TODO
 
+## AUG-91: optional, privacy-scrubbed crash reporting
+
+- [x] Create the AUGH! Android project in the `brknlol` Sentry team.
+- [x] Add a persistent Settings switch; initialize the SDK only when it is enabled.
+- [x] Strip exception text and user/request context before crash events are sent.
+- [x] Update the feature list and privacy policy.
+- [x] Verify remote tests, lint, and release build; set the patch version to 1.0.1.
+- [ ] Confirm main CI and Sentry mapping upload, then publish the 1.0.1 release.
+
+State: in progress (2026-11-29).
+
 Completed backlog for AUGH!. Every user-visible request gets a stable `AUG-N` identifier and
 an explicit state; IDs are never reused.
 
