@@ -24,7 +24,7 @@ val buildDate =
 val configuredVersionCode =
     providers
         .gradleProperty("versionCode")
-        .orElse("1000001")
+        .orElse("11000001")
         .map { value ->
             value.toIntOrNull()?.takeIf { it > 0 }
                 ?: error("versionCode must be a positive integer")

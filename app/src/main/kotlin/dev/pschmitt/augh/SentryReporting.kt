@@ -8,6 +8,7 @@ import io.sentry.SentryEvent
 import io.sentry.android.core.SentryAndroid
 import io.sentry.android.core.SentryAndroidOptions
 import io.sentry.protocol.Message
+import io.sentry.protocol.SentryStackTrace
 import io.sentry.transport.ITransportGate
 
 /** Starts reporting only while the saved user preference is enabled. */
@@ -32,7 +33,7 @@ object SentryReporting {
     private fun configure(options: SentryAndroidOptions) {
         options.dsn = BuildConfig.SENTRY_DSN
         options.environment = if (BuildConfig.DEBUG) "development" else "production"
-        options.release = "augh-android@${BuildConfig.VERSION_NAME}+${BuildConfig.BUILD_COMMIT}"
+        options.release = "augh@${BuildConfig.VERSION_NAME}+${BuildConfig.BUILD_COMMIT}"
         options.dist = BuildConfig.VERSION_CODE.toString()
         options.dataCollection.apply {
             userInfo = false
@@ -78,18 +79,33 @@ object SentryEventScrubber {
         event.request = null
         event.serverName = null
         event.breadcrumbs = null
+        event.unknown = null
+        event.tags = emptyMap()
         event.setExtras(emptyMap())
-        event.contexts.device?.id = null
-        event.contexts.device?.name = null
+        event.contexts.clear()
         event.message = Message().apply { message = "Application error" }
         event.exceptions?.forEach { exception ->
             exception.value = "[redacted]"
-            exception.stacktrace?.frames?.forEach { frame -> frame.vars = null }
+            exception.unknown = null
+            exception.stacktrace?.scrubSensitiveData()
         }
         event.threads?.forEach { thread ->
             thread.name = null
-            thread.stacktrace?.frames?.forEach { frame -> frame.vars = null }
+            thread.unknown = null
+            thread.stacktrace?.scrubSensitiveData()
         }
         return event
+    }
+
+    private fun SentryStackTrace.scrubSensitiveData() {
+        registers = null
+        unknown = null
+        frames?.forEach { frame ->
+            frame.vars = null
+            frame.contextLine = null
+            frame.preContext = null
+            frame.postContext = null
+            frame.unknown = null
+        }
     }
 }
