@@ -61,8 +61,8 @@ jobs:
             version_name="$INPUT_VERSION_NAME"
           elif [[ "$REF_NAME" =~ ^v?([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
             version_name="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
-            # Keep version codes deterministic and monotonic for semantic-version tags.
-            version_code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
+            # Keep version codes deterministic and monotonic, above legacy codes up to 9,999,001.
+            version_code=$((10000000 + 10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
           else
             echo "Expected a semantic-version tag such as 1.0.0, or explicit version_code/version_name inputs" >&2
             exit 1

@@ -10,8 +10,11 @@ handled by the AUGH! app (`dev.pschmitt.augh`).
 AUGH! has no user accounts, advertising, or analytics. Optional crash reporting is on by default
 and can be turned off in **Settings → Privacy → Send crash reports**. When enabled, the app sends
 crash stack traces, app version, and basic Android/device details to Sentry in the EU. Before
-sending, the app removes user-supplied exception messages, account/request data, breadcrumbs,
-screenshots, and view hierarchies. Sentry may process the network address used to submit a report.
+sending, the app removes user-supplied exception messages, account/request data, stack-frame source
+snippets, local-variable/register values, thread names, custom event fields, breadcrumbs, screenshots,
+and view hierarchies. Stack frames retain code locations and exception types for diagnosis. Sentry
+may process the network address used to submit a report and derive coarse location, such as city or
+country, even though raw IP address storage is disabled for the project.
 
 The app does not request runtime permissions. Sign text, pages, recent messages, colors, fonts,
 animation choices, and other settings are stored locally on the device using Android application
