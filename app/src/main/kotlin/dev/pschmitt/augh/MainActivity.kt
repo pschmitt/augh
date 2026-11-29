@@ -146,6 +146,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        val reportPreferences = getSharedPreferences("augh", Context.MODE_PRIVATE)
+        SentryReporting.apply(
+            this,
+            reportPreferences.getBoolean(SentryReporting.PREFERENCE_KEY, true),
+        )
         enableEdgeToEdge()
         incomingIntent = if (savedInstanceState == null) intent else null
         setContent {
@@ -523,6 +528,13 @@ private fun AughApp(
     var presentationExitRequest by rememberSaveable { mutableIntStateOf(0) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    val reportPreferences =
+        remember(activity) {
+            activity.getSharedPreferences("augh", Context.MODE_PRIVATE)
+        }
+    var sendErrorReports by remember {
+        mutableStateOf(reportPreferences.getBoolean(SentryReporting.PREFERENCE_KEY, true))
+    }
     val mode = AppMode.valueOf(modeName)
 
     LaunchedEffect(incomingIntent) {
@@ -617,6 +629,12 @@ private fun AughApp(
         SettingsScreen(
             state = store.state,
             onStateChange = store::update,
+            sendErrorReports = sendErrorReports,
+            onSendErrorReportsChange = { enabled ->
+                sendErrorReports = enabled
+                reportPreferences.edit().putBoolean(SentryReporting.PREFERENCE_KEY, enabled).apply()
+                SentryReporting.apply(activity, enabled)
+            },
             onBack = { showSettings = false },
             onAbout = {
                 showSettings = false
@@ -1077,6 +1095,8 @@ private fun AboutScreen(onBack: () -> Unit) {
 private fun SettingsScreen(
     state: SignState,
     onStateChange: (((SignState) -> SignState)) -> Unit,
+    sendErrorReports: Boolean,
+    onSendErrorReportsChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onAbout: () -> Unit,
 ) {
@@ -1152,6 +1172,19 @@ private fun SettingsScreen(
                             onStateChange { it.copy(highIntensityMode = false) }
                         }
                     },
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            SettingCard(
+                title = "Privacy",
+                subtitle = "Optional crash diagnostics",
+                icon = R.drawable.ic_info,
+            ) {
+                SettingSwitchRow(
+                    title = "Send crash reports",
+                    subtitle = "Share redacted crash details to help fix problems",
+                    checked = sendErrorReports,
+                    onCheckedChange = onSendErrorReportsChange,
                 )
             }
             Spacer(Modifier.height(20.dp))

@@ -7,8 +7,11 @@ handled by the AUGH! app (`dev.pschmitt.augh`).
 
 ## Information we collect
 
-AUGH! does not collect, transmit, sell, or share personal information. It has no user accounts,
-advertising, analytics, tracking, or crash-reporting service.
+AUGH! has no user accounts, advertising, or analytics. Optional crash reporting is on by default
+and can be turned off in **Settings → Privacy → Send crash reports**. When enabled, the app sends
+crash stack traces, app version, and basic Android/device details to Sentry in the EU. Before
+sending, the app removes user-supplied exception messages, account/request data, breadcrumbs,
+screenshots, and view hierarchies. Sentry may process the network address used to submit a report.
 
 The app does not request runtime permissions. Sign text, pages, recent messages, colors, fonts,
 animation choices, and other settings are stored locally on the device using Android application
@@ -16,7 +19,8 @@ storage. They are not uploaded by AUGH!. Removing the app or clearing its applic
 removes this locally stored information according to Android's normal behavior.
 
 Other apps may explicitly send text, page content, or presentation settings to AUGH! through its
-documented Android intents. AUGH! processes those values locally and does not transmit them.
+documented Android intents. AUGH! processes those values locally and does not include them in crash
+reports.
 
 ## External links
 
