@@ -1,5 +1,7 @@
 # AUGH!
 
+[![circus](https://build.brkn.lol/badge/augh.svg)](https://build.brkn.lol/badge/augh)
+
 <p align="center">
   <img src="app/src/main/res/drawable-nodpi/augh_icon.png" alt="AUGH! icon" width="160">
 </p>
