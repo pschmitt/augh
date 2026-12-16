@@ -29,8 +29,9 @@ framework or network service.
   inside the Nix dev shell on the default build host (see the `brkn-infra` skill).
 - Use `just deploy-all` after a successful remote debug build to install it on all three fleet
   test devices (<phone>, <tablet>, <phone>) at once - see the shared doc's "Physical test
-  devices" section. Only target a single named device (`deploy-zenfone`/`deploy-mipad`/
-  `deploy-px5`) when there's a specific reason to.
+  devices" section. Only target a single device (`just deploy DEV`, e.g. `just deploy zf10`)
+  when there's a specific reason to. Devices are reached through adbhub (`adbhub devices`,
+  `adbhub connect DEV`, `adbhub logcat DEV --app <package>`), wherever they are plugged in.
 - Use `nix develop --command nixfmt flake.nix` for Nix formatting when needed. Keep Kotlin in
   the repository's ktfmt style: ktfmt is nix-only (no Gradle plugin) - `just format` rewrites and
   `just lint` checks with the flake's nixpkgs ktfmt (kotlinlang style), locally, the same binary

@@ -112,7 +112,8 @@ just build
 just deploy-all
 ```
 
-`just deploy-all` fetches the remote debug APK and installs it on every attached ADB device.
+`just deploy-all` fetches the remote debug APK and installs it on the fleet's test devices,
+resolved through [adbhub](https://github.com/pschmitt/adbhub) (`just deploy DEV` targets one).
 The debug application id is `dev.pschmitt.augh.debug`.
 
 See [AGENTS.md](AGENTS.md) for repository conventions and [TODO.md](TODO.md) for the running

@@ -19,14 +19,6 @@ default_abi := ""
 source_commit := `git rev-parse HEAD`
 gradle_extra_props := "-PaughCommit=" + source_commit
 
-zenfone_serial := `.just/android-app-ci/scripts/android-dev-env ZENFONE_SERIAL 2>/dev/null || true`
-
-mipad_host := `.just/android-app-ci/scripts/android-dev-env MIPAD_HOST 2>/dev/null || true`
-mipad_ssh_port := env_var_or_default("MIPAD_SSH_PORT", "8022")
-mipad_adb_port := env_var_or_default("MIPAD_ADB_PORT", "5555")
-
-px5_host := `.just/android-app-ci/scripts/android-dev-env PX5_HOST 2>/dev/null || true`
-
 # No CI signing keystore configured - `build variant=release` falls back to build.gradle.kts's own
 # (debug-key) release signing config. rbw_keystore_entry/keystore_*_attachment/ci_tmp_dir_name are
 # unused with this off, but single-module.just's `build` recipe still needs them defined.
@@ -44,7 +36,7 @@ default:
 
 # Recipes shared across the app fleet: format/nix-fmt/nix-lint/screenshots-upload (common.just, all
 # 4 apps) and the remote sync/build/deploy pipeline - sync/gradle/build/fetch/build-fetch/clean/
-# lint/test plus the zenfone-*/mipad-*/px5-*/deploy-all device recipes (single-module.just, the 3
+# lint/test plus the device-*/deploy/deploy-all adbhub recipes (devices.just + single-module.just, the 3
 # single-Gradle-module apps). See pschmitt/ci-workflows' just/ for the source of truth.
 # Pulled in via a git submodule at .just/android-app-ci (tracking that repo's main branch);
 # `just update-common` (defined at the bottom of this file) refreshes it. The devShell's shellHook
@@ -74,7 +66,7 @@ screenshots-build host=remote_host: (gradle host "assembleDebug assembleDebugAnd
 # ignores ANDROID_SERIAL and just picks whichever device it finds first, which bit us once the
 # tablet emulator could also be attached. See docs/screenshots.md.
 screenshots host=remote_host: (screenshots-build host)
-    SCREENGRAB_SPECIFIC_DEVICE={{zenfone_serial}} nix develop .#screenshots --command fastlane screenshots
+    SCREENGRAB_SPECIFIC_DEVICE="$(adbhub connect zf10)" nix develop .#screenshots --command fastlane screenshots
 
 # --- Tablet screenshots (emulator, not a physical device) ------------------
 #
