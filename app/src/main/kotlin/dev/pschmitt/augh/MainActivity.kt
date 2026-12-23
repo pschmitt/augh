@@ -110,6 +110,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -129,6 +130,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -310,6 +312,11 @@ private data class SignState(
 ) {
     val text: String
         get() = pages.getOrNull(selectedPage)?.ifBlank { "" }.orEmpty()
+
+    val deck: PageDeck
+        get() = PageDeck(pages, selectedPage)
+
+    fun withDeck(deck: PageDeck) = copy(pages = deck.pages, selectedPage = deck.selected)
 }
 
 private const val NORMAL_MAX_SPEED = 1f
@@ -685,28 +692,43 @@ private fun EditorScreen(
     val latestTapActionPreview = rememberUpdatedState(tapActionPreview)
     val latestTapActionPreviewKey = rememberUpdatedState(tapActionPreviewKey)
     val snackbarHostState = remember { SnackbarHostState() }
-    val onDeleteRecent: (String) -> Unit = { recent ->
-        onStateChange { current ->
-            current.copy(recentTexts = current.recentTexts.filterNot { it == recent })
-        }
+    val offerUndo: (String, () -> Unit) -> Unit = { message, undo ->
         coroutineScope.launch {
+            // One deleted right after another: its own offer does not wait behind the last one
+            snackbarHostState.currentSnackbarData?.dismiss()
             val autoDismiss = launch {
                 delay(5_000)
                 snackbarHostState.currentSnackbarData?.dismiss()
             }
             val result =
                 snackbarHostState.showSnackbar(
-                    message = "Message deleted",
+                    message = message,
                     actionLabel = "Undo",
                     duration = SnackbarDuration.Indefinite,
                 )
             autoDismiss.cancel()
-            if (result == SnackbarResult.ActionPerformed) {
-                onStateChange { current ->
-                    val restored =
-                        (listOf(recent) + current.recentTexts.filterNot { it == recent }).take(5)
-                    current.copy(recentTexts = restored)
-                }
+            if (result == SnackbarResult.ActionPerformed) undo()
+        }
+    }
+    val onDeleteRecent: (String) -> Unit = { recent ->
+        onStateChange { current ->
+            current.copy(recentTexts = current.recentTexts.filterNot { it == recent })
+        }
+        offerUndo("Message deleted") {
+            onStateChange { current ->
+                val restored =
+                    (listOf(recent) + current.recentTexts.filterNot { it == recent }).take(5)
+                current.copy(recentTexts = restored)
+            }
+        }
+    }
+    val onDeletePage: (Int) -> Unit = { index ->
+        val deck = latestState.value.deck
+        if (deck.pages.size > 1 && index in deck.pages.indices) {
+            val text = deck.pages[index]
+            onStateChange { it.withDeck(it.deck.delete(index)) }
+            offerUndo("Page ${index + 1} deleted") {
+                onStateChange { it.withDeck(it.deck.restore(index, text)) }
             }
         }
     }
@@ -813,43 +835,9 @@ private fun EditorScreen(
                             }
                         },
                         onMove = { from, to ->
-                            onStateChange { current ->
-                                if (to !in current.pages.indices) current
-                                else {
-                                    val pages =
-                                        current.pages.toMutableList().apply {
-                                            add(to, removeAt(from))
-                                        }
-                                    val selected =
-                                        when (current.selectedPage) {
-                                            from -> to
-                                            to -> from
-                                            else -> current.selectedPage
-                                        }
-                                    current.copy(pages = pages, selectedPage = selected)
-                                }
-                            }
+                            onStateChange { it.withDeck(it.deck.move(from, to)) }
                         },
-                        onDelete = { index ->
-                            onStateChange { current ->
-                                if (current.pages.size == 1) {
-                                    current
-                                } else {
-                                    val pages =
-                                        current.pages.filterIndexed { pageIndex, _ ->
-                                            pageIndex != index
-                                        }
-                                    val selected =
-                                        when {
-                                            current.selectedPage > index -> current.selectedPage - 1
-                                            current.selectedPage == index ->
-                                                index.coerceAtMost(pages.lastIndex)
-                                            else -> current.selectedPage
-                                        }
-                                    current.copy(pages = pages, selectedPage = selected)
-                                }
-                            }
-                        },
+                        onDelete = onDeletePage,
                     )
                     Spacer(Modifier.height(14.dp))
                     MessageCard(
@@ -889,7 +877,11 @@ private fun PageStrip(
 ) {
     var draggedPageIndex by remember { mutableIntStateOf(-1) }
     var draggedPageDistance by remember { mutableFloatStateOf(0f) }
-    val dragThreshold = with(LocalDensity.current) { 56.dp.toPx() }
+    val chipWidths = remember { mutableMapOf<Int, Int>() }
+    val chipGap = 8.dp
+    val chipGapPx = with(LocalDensity.current) { chipGap.toPx() }
+    val currentPageCount by rememberUpdatedState(pageCount)
+    val currentOnMove by rememberUpdatedState(onMove)
 
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -919,21 +911,22 @@ private fun PageStrip(
         }
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(chipGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             repeat(pageCount) { index ->
-                val currentIndex by rememberUpdatedState(index)
                 Surface(
                     modifier =
-                        Modifier.graphicsLayer {
+                        Modifier.zIndex(if (draggedPageIndex == index) 1f else 0f)
+                            .onSizeChanged { chipWidths[index] = it.width }
+                            .graphicsLayer {
                                 translationX =
                                     if (draggedPageIndex == index) draggedPageDistance else 0f
                             }
                             .pointerInput(Unit) {
                                 detectDragGesturesAfterLongPress(
                                     onDragStart = {
-                                        draggedPageIndex = currentIndex
+                                        draggedPageIndex = index
                                         draggedPageDistance = 0f
                                     },
                                     onDragCancel = {
@@ -946,22 +939,21 @@ private fun PageStrip(
                                     },
                                     onDrag = { change, dragAmount ->
                                         change.consume()
-                                        if (draggedPageIndex == currentIndex) {
-                                            draggedPageDistance += dragAmount.x
-                                            when {
-                                                draggedPageDistance > dragThreshold &&
-                                                    currentIndex < pageCount - 1 -> {
-                                                    onMove(currentIndex, currentIndex + 1)
-                                                    draggedPageIndex = currentIndex + 1
-                                                    draggedPageDistance -= dragThreshold
-                                                }
-                                                draggedPageDistance < -dragThreshold &&
-                                                    currentIndex > 0 -> {
-                                                    onMove(currentIndex, currentIndex - 1)
-                                                    draggedPageIndex = currentIndex - 1
-                                                    draggedPageDistance += dragThreshold
-                                                }
-                                            }
+                                        // The page may have left this chip's place already: the
+                                        // drag
+                                        // goes on wherever it is now
+                                        val from = draggedPageIndex
+                                        if (from >= 0) {
+                                            val drag =
+                                                settleDrag(
+                                                    from,
+                                                    draggedPageDistance + dragAmount.x,
+                                                    List(currentPageCount) { chipWidths[it] ?: 0 },
+                                                    chipGapPx,
+                                                )
+                                            draggedPageIndex = drag.index
+                                            draggedPageDistance = drag.distance
+                                            if (drag.index != from) currentOnMove(from, drag.index)
                                         }
                                     },
                                 )
@@ -983,21 +975,31 @@ private fun PageStrip(
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                         )
-                        if (pageCount > 1) {
-                            TextButton(
+                        // Only on the page being edited: full-size buttons, and short chips to drag
+                        if (pageCount > 1 && index == selectedPage) {
+                            IconButton(
                                 onClick = { onMove(index, index - 1) },
                                 enabled = index > 0,
                             ) {
-                                Text("‹", fontSize = 18.sp)
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_back),
+                                    contentDescription = "Move page ${index + 1} left",
+                                )
                             }
-                            TextButton(
+                            IconButton(
                                 onClick = { onMove(index, index + 1) },
                                 enabled = index < pageCount - 1,
                             ) {
-                                Text("›", fontSize = 18.sp)
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_next),
+                                    contentDescription = "Move page ${index + 1} right",
+                                )
                             }
-                            TextButton(onClick = { onDelete(index) }) {
-                                Text("×", fontSize = 18.sp)
+                            IconButton(onClick = { onDelete(index) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_close),
+                                    contentDescription = "Delete page ${index + 1}",
+                                )
                             }
                         } else {
                             Spacer(Modifier.width(14.dp))

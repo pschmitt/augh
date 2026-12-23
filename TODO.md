@@ -1,5 +1,15 @@
 # TODO
 
+## AUG-92: keep the deck safe, reorder pages without fuss
+
+- [x] A `PRESENT` intent shows its own pages and look; the saved deck is not overwritten.
+- [x] Deleting a page can be undone from the snackbar.
+- [x] A dragged page follows the finger past any number of pages; the move and delete buttons are
+      full-size icons on the selected page only.
+
+State: **done**, 2026-12-23. `PageDeckTest` covers moving, deleting, restoring and dragging; tests,
+Android Lint and the debug build passed on a remote worker. Not tried on a device.
+
 ## AUG-91: optional, privacy-scrubbed crash reporting
 
 - [x] Create the AUGH! Android project in the `brknlol` Sentry team.
