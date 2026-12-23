@@ -34,6 +34,8 @@ names are also available as `AughIntents` when depending on the app's source/API
   `EXTRA_PAGES`, plus optional styling extras such as `EXTRA_FOREGROUND`, `EXTRA_BACKGROUND`,
   `EXTRA_FONT`, `EXTRA_ANIMATION`, `EXTRA_SPEED`, `EXTRA_BLINK_INTENSITY`, `EXTRA_TRANSITION`,
   `EXTRA_TAP_ACTION`, and `EXTRA_KEEP_SCREEN_AWAKE`.
+  The presentation is shown as is and is not saved: the pages and the look made in the app stay
+  as they were. What the intent leaves out comes from them.
 - `dev.pschmitt.augh.action.NEXT_PAGE` and `PREVIOUS_PAGE` switch presentation pages.
 - `dev.pschmitt.augh.action.TRIGGER_ACTION` performs the configured tap action as if the
   presentation had been tapped.

@@ -316,8 +316,9 @@ private const val NORMAL_MAX_SPEED = 1f
 private const val HIGH_INTENSITY_MAX_SPEED = 4f
 private const val MIN_SPEED = 0f
 
-private class SignStore(context: Context) {
-    private val preferences = context.getSharedPreferences("augh", Context.MODE_PRIVATE)
+/** The saved deck and its look, or (under another [name]) what an intent asked to present. */
+private class SignStore(context: Context, name: String = "augh") {
+    private val preferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
     var state by mutableStateOf(load())
         private set
 
@@ -469,47 +470,46 @@ private fun pulseDurationMillis(
 private fun motionDurationMillis(baseDuration: Int, speed: Float): Int =
     if (speed <= MIN_SPEED) 0 else (baseDuration / speed).toInt().coerceAtLeast(60)
 
-private fun applyPresentationIntent(intent: Intent, store: SignStore) {
+/** [current] with the pages and the look that [intent] asks for. */
+private fun presentationFor(intent: Intent, current: SignState): SignState {
     val suppliedPages =
         intent.getStringArrayListExtra(AughIntents.EXTRA_PAGES)?.toList()
             ?: intent.getStringArrayExtra(AughIntents.EXTRA_PAGES)?.toList()
     val suppliedText =
         intent.getStringExtra(AughIntents.EXTRA_TEXT) ?: intent.getStringExtra(Intent.EXTRA_TEXT)
-    store.update { current ->
-        current.copy(
-            pages = suppliedPages ?: suppliedText?.let(::listOf) ?: current.pages,
-            selectedPage = 0,
-            font = intent.enumExtra(AughIntents.EXTRA_FONT) ?: current.font,
-            foreground = intent.enumExtra(AughIntents.EXTRA_FOREGROUND) ?: current.foreground,
-            background = intent.enumExtra(AughIntents.EXTRA_BACKGROUND) ?: current.background,
-            animation = intent.enumExtra(AughIntents.EXTRA_ANIMATION) ?: current.animation,
-            speed =
-                if (intent.hasExtra(AughIntents.EXTRA_SPEED)) {
-                    intent
-                        .getFloatExtra(AughIntents.EXTRA_SPEED, current.speed)
-                        .coerceIn(
-                            MIN_SPEED,
-                            if (current.highIntensityMode) HIGH_INTENSITY_MAX_SPEED
-                            else NORMAL_MAX_SPEED,
-                        )
-                } else current.speed,
-            blinkIntensity =
-                if (intent.hasExtra(AughIntents.EXTRA_BLINK_INTENSITY)) {
-                    intent
-                        .getFloatExtra(AughIntents.EXTRA_BLINK_INTENSITY, current.blinkIntensity)
-                        .coerceIn(0.2f, 1f)
-                } else current.blinkIntensity,
-            transition = intent.enumExtra(AughIntents.EXTRA_TRANSITION) ?: current.transition,
-            tapAction = intent.enumExtra(AughIntents.EXTRA_TAP_ACTION) ?: current.tapAction,
-            keepScreenAwake =
-                if (intent.hasExtra(AughIntents.EXTRA_KEEP_SCREEN_AWAKE)) {
-                    intent.getBooleanExtra(
-                        AughIntents.EXTRA_KEEP_SCREEN_AWAKE,
-                        current.keepScreenAwake,
+    return current.copy(
+        pages = suppliedPages ?: suppliedText?.let(::listOf) ?: current.pages,
+        selectedPage = 0,
+        font = intent.enumExtra(AughIntents.EXTRA_FONT) ?: current.font,
+        foreground = intent.enumExtra(AughIntents.EXTRA_FOREGROUND) ?: current.foreground,
+        background = intent.enumExtra(AughIntents.EXTRA_BACKGROUND) ?: current.background,
+        animation = intent.enumExtra(AughIntents.EXTRA_ANIMATION) ?: current.animation,
+        speed =
+            if (intent.hasExtra(AughIntents.EXTRA_SPEED)) {
+                intent
+                    .getFloatExtra(AughIntents.EXTRA_SPEED, current.speed)
+                    .coerceIn(
+                        MIN_SPEED,
+                        if (current.highIntensityMode) HIGH_INTENSITY_MAX_SPEED
+                        else NORMAL_MAX_SPEED,
                     )
-                } else current.keepScreenAwake,
-        )
-    }
+            } else current.speed,
+        blinkIntensity =
+            if (intent.hasExtra(AughIntents.EXTRA_BLINK_INTENSITY)) {
+                intent
+                    .getFloatExtra(AughIntents.EXTRA_BLINK_INTENSITY, current.blinkIntensity)
+                    .coerceIn(0.2f, 1f)
+            } else current.blinkIntensity,
+        transition = intent.enumExtra(AughIntents.EXTRA_TRANSITION) ?: current.transition,
+        tapAction = intent.enumExtra(AughIntents.EXTRA_TAP_ACTION) ?: current.tapAction,
+        keepScreenAwake =
+            if (intent.hasExtra(AughIntents.EXTRA_KEEP_SCREEN_AWAKE)) {
+                intent.getBooleanExtra(
+                    AughIntents.EXTRA_KEEP_SCREEN_AWAKE,
+                    current.keepScreenAwake,
+                )
+            } else current.keepScreenAwake,
+    )
 }
 
 @Composable
@@ -521,6 +521,9 @@ private fun AughApp(
 ) {
     val context = LocalContext.current
     val store = remember { SignStore(context.applicationContext) }
+    // What another app asked to present is kept apart: the saved deck stays as the user wrote it
+    val intentStore = remember { SignStore(context.applicationContext, "augh_intent") }
+    var presentsIntent by rememberSaveable { mutableStateOf(false) }
     var modeName by rememberSaveable { mutableStateOf(AppMode.EDIT.name) }
     var presentPage by rememberSaveable { mutableIntStateOf(0) }
     var presentationSession by rememberSaveable { mutableIntStateOf(0) }
@@ -536,12 +539,14 @@ private fun AughApp(
         mutableStateOf(reportPreferences.getBoolean(SentryReporting.PREFERENCE_KEY, true))
     }
     val mode = AppMode.valueOf(modeName)
+    val presented = if (presentsIntent) intentStore else store
 
     LaunchedEffect(incomingIntent) {
         val command = incomingIntent ?: return@LaunchedEffect
         when (command.action) {
             AughIntents.ACTION_PRESENT -> {
-                applyPresentationIntent(command, store)
+                intentStore.update { presentationFor(command, store.state) }
+                presentsIntent = true
                 presentPage = 0
                 presentationSession++
                 presentationExitRequest = 0
@@ -556,8 +561,8 @@ private fun AughApp(
                     pageIndexAfterMove(
                         basePage,
                         direction,
-                        store.state.pages.size,
-                        store.state.loopPages,
+                        presented.state.pages.size,
+                        presented.state.loopPages,
                     )
                 if (mode != AppMode.PRESENT) presentationSession++
                 presentationExitRequest = 0
@@ -613,13 +618,16 @@ private fun AughApp(
     }
     if (mode == AppMode.PRESENT) {
         PresentScreen(
-            state = store.state,
+            state = presented.state,
             window = window,
-            initialPage = presentPage.coerceIn(store.state.pages.indices),
+            initialPage = presentPage.coerceIn(presented.state.pages.indices),
             presentationSession = presentationSession,
             externalActionTick = externalActionTick,
             onPageChanged = { presentPage = it },
-            onExit = { modeName = AppMode.EDIT.name },
+            onExit = {
+                modeName = AppMode.EDIT.name
+                presentsIntent = false
+            },
             exitRequest = presentationExitRequest,
             onExitRequested = { presentationExitRequest++ },
         )
