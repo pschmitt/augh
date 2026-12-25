@@ -1,13 +1,8 @@
 package dev.pschmitt.augh
 
-import androidx.test.ext.junit.rules.ActivityScenarioRule
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import org.junit.ClassRule
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import tools.fastlane.screengrab.Screengrab
@@ -15,8 +10,8 @@ import tools.fastlane.screengrab.UiAutomatorScreenshotStrategy
 import tools.fastlane.screengrab.locale.LocaleTestRule
 
 /**
- * Captures Play Store listing screenshots (en-US only, see fastlane/Screengrabfile) by driving the
- * same edit -> present -> about journey as [MainActivitySmokeTest].
+ * Captures Play Store listing screenshots (en-US only, see fastlane/Screengrabfile): the pile, a
+ * sign being edited, and the sign held up.
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenshotTest {
@@ -24,39 +19,34 @@ class ScreenshotTest {
         @get:ClassRule @JvmStatic val localeTestRule = LocaleTestRule()
     }
 
-    @get:Rule val activityRule = ActivityScenarioRule(MainActivity::class.java)
+    /** Menus, page changes and rotations have to be over before a picture is taken. */
+    private fun capture(name: String) {
+        device.waitForIdle()
+        Thread.sleep(900)
+        Screengrab.screenshot(name)
+    }
 
     @Test
     fun captureStoreScreenshots() {
         Screengrab.setDefaultScreenshotStrategy(UiAutomatorScreenshotStrategy())
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        saveSigns(TEST_SIGNS)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            findText("New sign")
+            capture("01_home")
 
-        // The first wait is the flaky one on cold CI emulators (tablet profiles especially):
-        // boot-completed/provisioned/package-service can all be ready (ci/android-emulator-wait.sh)
-        // while the app's own first Compose frame still isn't up yet. Give it more room than the
-        // later waits, which run against an already-warm process.
-        check(device.wait(Until.hasObject(By.text("Present")), 30_000))
-        Screengrab.screenshot("01_editor")
+            tapDesc("Edit PLEASE WAIT")
+            findText("Show it")
+            capture("02_editor")
 
-        device.findObject(By.text("Present")).click()
-        check(device.wait(Until.hasObject(By.desc("Exit present")), 15_000))
-        // Let the entry zoom/fade transition (AUG-77) settle before capturing.
-        Thread.sleep(600)
-        Screengrab.screenshot("02_present")
+            tapText("Letters")
+            capture("03_letters")
 
-        device.findObject(By.desc("Exit present")).click()
-        check(device.wait(Until.hasObject(By.text("Present")), 15_000))
+            tapText("Motion")
+            capture("04_motion")
 
-        // About sits behind Settings (MainActivity.kt onAbout), but its own back button drops
-        // straight to the editor - showSettings is cleared on the way in, not just showAbout.
-        device.findObject(By.desc("Settings")).click()
-        check(device.wait(Until.hasObject(By.text("About")), 15_000))
-
-        device.findObject(By.text("About")).click()
-        check(device.wait(Until.hasObject(By.desc("AUGH! app logo")), 15_000))
-        Screengrab.screenshot("03_about")
-
-        device.findObject(By.desc("Back")).click()
-        check(device.wait(Until.hasObject(By.text("Present")), 15_000))
+            tapText("Show it")
+            findText("Close")
+            capture("05_present")
+        }
     }
 }

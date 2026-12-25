@@ -17,6 +17,8 @@ jobs:
       application-id: dev.pschmitt.augh
       artifact-label: augh
       enable-release-signing: true
+      # Fails before anything is published unless the APK has this commit's versionCode.
+      gradle-release-task: assembleRelease checkReleaseVersionCode
       # No per-ABI splits - a single universal app-debug.apk/app-release.apk.
       release-apk-paths: app/build/outputs/apk/release/app-release.apk
       debug-apk-paths: app/build/outputs/apk/debug/app-debug.apk

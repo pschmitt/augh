@@ -109,8 +109,9 @@ jobs:
       commit-message: "chore: update Play Store and README screenshots (phone, 7in, 10in tablet)"
       sync-readme: true
       readme-images: |
-        01_editor|docs/images/editor.png|_[0-9]*.png
-        02_present|docs/images/present.png|_[0-9]*.png
+        01_home|docs/images/home.png|_[0-9]*.png
+        02_editor|docs/images/editor.png|_[0-9]*.png
+        05_present|docs/images/present.png|_[0-9]*.png
       pr-body-intro: "Merging this PR uploads the updated images to the Play Console listing automatically (see play-store-images.yaml)."
     secrets: inherit
     permissions:

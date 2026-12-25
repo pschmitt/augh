@@ -21,17 +21,28 @@ val buildDate =
         .orElse(Instant.now().toString())
         .get()
 
+// Counts commits (scripts/version-code.sh), so that every build updates the one before it. Without
+// the full git history it is 11000001, which checkReleaseVersionCode refuses: never publish that.
 val configuredVersionCode =
     providers
         .gradleProperty("versionCode")
-        .orElse("11000001")
+        .orElse(
+            providers
+                .exec {
+                    commandLine(rootProject.file("scripts/version-code.sh").path)
+                    isIgnoreExitValue = true
+                }
+                .standardOutput
+                .asText
+                .map { it.trim().ifEmpty { "11000001" } }
+        )
         .map { value ->
             value.toIntOrNull()?.takeIf { it > 0 }
                 ?: error("versionCode must be a positive integer")
         }
         .get()
 val configuredVersionName =
-    providers.gradleProperty("versionName").orElse("1.0.1").get().also { name ->
+    providers.gradleProperty("versionName").orElse("1.1.0").get().also { name ->
         require(name.isNotBlank()) { "versionName must not be blank" }
     }
 
@@ -117,6 +128,17 @@ dependencies {
     androidTestImplementation(libs.androidx.test.uiautomator)
     androidTestImplementation(libs.fastlane.screengrab)
     testImplementation(libs.junit)
+    // The org.json in android.jar is a stub in unit tests
+    testImplementation(libs.json)
+}
+
+// Reads the versionCode back from the built release APK; the release workflows run it.
+tasks.register<Exec>("checkReleaseVersionCode") {
+    dependsOn("assembleRelease")
+    commandLine(
+        rootProject.file("scripts/check-apk-version.sh").path,
+        layout.buildDirectory.file("outputs/apk/release/app-release.apk").get().asFile.path,
+    )
 }
 
 // Upload R8 mappings when CI supplies its Sentry token. Keep plugin instrumentation and telemetry
