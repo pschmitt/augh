@@ -17,8 +17,9 @@ local_dist := env_var_or_default("AUGH_DIST_DIR", "./dist")
 default_abi := ""
 
 source_commit := `git rev-parse HEAD`
-# Counted here: the remote copy has no git history.
-version_code := `scripts/version-code.sh`
+# Counted here: the remote copy has no git history. A shallow clone cannot count: the 0 lets recipes that
+# build nothing (store pictures) run there, and the app's build script refuses it.
+version_code := `scripts/version-code.sh || echo 0`
 gradle_extra_props := "-PaughCommit=" + source_commit + " -PversionCode=" + version_code
 
 # No CI signing keystore configured - `build variant=release` falls back to build.gradle.kts's own
