@@ -10,11 +10,14 @@
 - [x] The saved deck, look, recent messages, and settings move into the new store; the old
       preferences are only read, never changed.
 - [x] Swiping goes on from the page on screen, not from the one shown first.
-- [ ] Try it on a real phone, then merge.
+- [x] Letters that reach over the edge of their line (W, Å, g) are not cut off: signs are fitted,
+      centred, and drawn by their ink.
+- [ ] Merge and release as 1.1.0.
 
-State: in progress (2026-12-25). Unit tests cover the migration, fitting, and paging. UI tests and a
-walk through upgrade, turning, process death, intents, airplane mode, 200% type, a small phone, and a
-tablet passed on Android 14 emulators.
+State: in progress (2026-12-25). Unit tests cover the migration, fitting, and paging. `InkTest`
+renders difficult letters in every font and size and looks for ink at the edges. UI tests and a
+walk through upgrade, turning, process death, intents, airplane mode, 200% type, a small phone, and
+a tablet passed on Android 14 emulators. The upgrade was also tried on a real phone.
 
 ## AUG-92: keep the deck safe, reorder pages without fuss
 

@@ -299,7 +299,12 @@ private fun Stripe(
                     TextAlign.Start,
                 )
                 if (pageCount > 1) {
-                    Text("$pageCount pages", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(
+                        "$pageCount pages",
+                        Modifier.padding(top = 6.dp),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                    )
                 }
             }
             Column(verticalArrangement = Arrangement.Center) { buttons() }

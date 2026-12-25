@@ -16,8 +16,13 @@ private const val WIDTH_STEP = 3f
 /** How much bigger than the smallest line a short line may get. */
 private const val MAX_LINE_RATIO = 1.5f
 
-/** Keeps rounding from pushing the last letter into the next line. */
+/** Leaves a little air at the edges: letters are not exactly as wide in every size. */
 private const val SAFETY = 0.985f
+
+/** The same for small signs, where rounding to whole pixels counts for more. */
+private const val SAFETY_PIXELS = 2f
+
+private fun inside(space: Float) = (space * SAFETY - SAFETY_PIXELS).coerceAtLeast(1f)
 
 /** One line of a fitted sign: its place in the text, its font size and its font width. */
 internal data class FitLine(
@@ -29,12 +34,17 @@ internal data class FitLine(
     val lineHeight: Float,
 )
 
-internal data class SignFit(val lines: List<FitLine>) {
+/**
+ * The lines, one under the other, are higher than what is seen of them: [above] is how far below
+ * the top of the first line its ink begins, [below] how far above the end of the last line its ink
+ * ends. Both are negative when letters reach out of their line.
+ */
+internal data class SignFit(val lines: List<FitLine>, val above: Float, val below: Float) {
     val height: Float
         get() = lines.sumOf { it.lineHeight.toDouble() }.toFloat()
 
-    fun scaled(by: Float) =
-        SignFit(lines.map { it.copy(size = it.size * by, lineHeight = it.lineHeight * by) })
+    val inkHeight: Float
+        get() = height - above - below
 }
 
 /**
@@ -42,8 +52,9 @@ internal data class SignFit(val lines: List<FitLine>) {
  * where that leaves the biggest letters, and every line is stretched to the full width by its size
  * and, when [stretches], by the width of its letters.
  *
- * [measure] gives the width of a text at [REFERENCE_SIZE] and a font width; [leading] the height of
- * a line relative to its font size.
+ * [measure] gives the width of the ink of a text at [REFERENCE_SIZE] and a font width; [leading]
+ * the height of a line relative to its font size, and [air] how much of it is free above and below
+ * the ink.
  */
 internal fun fitSign(
     text: String,
@@ -52,10 +63,11 @@ internal fun fitSign(
     stretches: Boolean,
     measure: (String, Float) -> Float,
     leading: (String) -> Float,
+    air: (String) -> Pair<Float, Float> = { 0f to 0f },
 ): SignFit {
     val narrow = if (stretches) NARROWEST else NORMAL_WIDTH
     val wide = if (stretches) WIDEST else NORMAL_WIDTH
-    val room = maxWidth.coerceAtLeast(1f) * SAFETY
+    val room = inside(maxWidth)
 
     fun widthOf(start: Int, end: Int, fontWidth: Float) =
         text.substring(start, end).trimEnd().let {
@@ -66,12 +78,16 @@ internal fun fitSign(
     val wordWidth = paragraphs.flatten().associateWith { widthOf(it.first, it.last + 1, narrow) }
     val space = measure("n n", narrow).minus(measure("nn", narrow)) / REFERENCE_SIZE
 
-    fun sizesOf(widths: List<Float>, leadings: List<Float>): List<Float> {
+    fun sizesOf(widths: List<Float>, lines: List<IntRange>): List<Float> {
         val full = widths.map { if (it <= 0f) Float.MAX_VALUE else room / it }
         val smallest = full.min().let { if (it == Float.MAX_VALUE) maxHeight else it }
         val sizes = full.map { minOf(it, smallest * MAX_LINE_RATIO) }
-        val height = sizes.zip(leadings) { size, lead -> size * lead }.sum()
-        val shrink = if (height > maxHeight) maxHeight / height else 1f
+        val height =
+            sizes.zip(lines) { size, line -> size * leading(text.substring(line)) }.sum() -
+                sizes.first() * air(text.substring(lines.first())).first -
+                sizes.last() * air(text.substring(lines.last())).second
+        val high = inside(maxHeight)
+        val shrink = if (height > high) high / height else 1f
         return sizes.map { it * shrink }
     }
 
@@ -82,7 +98,7 @@ internal fun fitSign(
             words.sumOf { wordWidth.getValue(it).toDouble() }.toFloat() +
                 space * (words.size - 1).coerceAtLeast(0)
         }
-        val sizes = sizesOf(widths, lines.map { leading(text.substring(it)) })
+        val sizes = sizesOf(widths, lines)
         // The area the letters can cover, counting that narrow lines can be widened
         val area =
             sizes.indices.sumOf {
@@ -103,23 +119,22 @@ internal fun fitSign(
             .distinct()
     val lines = if (candidates.size == 1) candidates.first() else candidates.maxBy(::score)
 
-    val sizes =
-        sizesOf(
-            lines.map { widthOf(it.first, it.last + 1, narrow) },
-            lines.map { leading(text.substring(it)) },
-        )
-    return SignFit(
-        lines.mapIndexed { index, line ->
-            val end = line.last + 1
-            var size = sizes[index]
-            var width = narrow
-            if (stretches && !line.isEmpty()) {
-                width = widthFilling(room / size) { widthOf(line.first, end, it) }
-                val taken = widthOf(line.first, end, width) * size
-                if (taken > room) size *= room / taken
-            }
-            FitLine(line.first, end, size, width, size * leading(text.substring(line)))
+    val sizes = sizesOf(lines.map { widthOf(it.first, it.last + 1, narrow) }, lines)
+    val fitted = lines.mapIndexed { index, line ->
+        val end = line.last + 1
+        var size = sizes[index]
+        var width = narrow
+        if (stretches && !line.isEmpty()) {
+            width = widthFilling(room / size) { widthOf(line.first, end, it) }
+            val taken = widthOf(line.first, end, width) * size
+            if (taken > room) size *= room / taken
         }
+        FitLine(line.first, end, size, width, size * leading(text.substring(line)))
+    }
+    return SignFit(
+        fitted,
+        above = fitted.first().size * air(text.substring(lines.first())).first,
+        below = fitted.last().size * air(text.substring(lines.last())).second,
     )
 }
 
