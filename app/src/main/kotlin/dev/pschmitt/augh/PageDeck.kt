@@ -1,10 +1,10 @@
 package dev.pschmitt.augh
 
 /** The pages of a sign and which one the editor shows. */
-internal data class PageDeck(val pages: List<String>, val selected: Int) {
+internal data class PageDeck<T>(val pages: List<T>, val selected: Int) {
 
     /** The page at [from] goes to [to]; the selection stays on the page it was on. */
-    fun move(from: Int, to: Int): PageDeck {
+    fun move(from: Int, to: Int): PageDeck<T> {
         if (from !in pages.indices || to !in pages.indices || from == to) return this
         val moved = pages.toMutableList().apply { add(to, removeAt(from)) }
         val nowSelected =
@@ -18,7 +18,7 @@ internal data class PageDeck(val pages: List<String>, val selected: Int) {
     }
 
     /** Without the page at [index]. The last page stays: a sign has at least one. */
-    fun delete(index: Int): PageDeck {
+    fun delete(index: Int): PageDeck<T> {
         if (pages.size <= 1 || index !in pages.indices) return this
         val left = pages.filterIndexed { page, _ -> page != index }
         val nowSelected = if (selected > index) selected - 1 else selected
@@ -28,9 +28,9 @@ internal data class PageDeck(val pages: List<String>, val selected: Int) {
     /**
      * Puts a deleted page back where it was, as far as the deck still reaches there, and shows it.
      */
-    fun restore(index: Int, text: String): PageDeck {
+    fun restore(index: Int, page: T): PageDeck<T> {
         val at = index.coerceIn(0, pages.size)
-        return PageDeck(pages.toMutableList().apply { add(at, text) }, at)
+        return PageDeck(pages.toMutableList().apply { add(at, page) }, at)
     }
 }
 

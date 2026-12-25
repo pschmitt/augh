@@ -9,20 +9,24 @@
 <p align="center"><strong>Make a sign. Make it loud. Make it extremely unnecessary.</strong></p>
 
 AUGH! (pronunciation: [ɑːhhhh](https://youtu.be/99tzO1y3PGo)) is a colorful Android sign maker
-for custom full-screen text. Build a deck of pages, choose an absurd presentation style, and
-swipe through it when the moment arrives.
+for custom full-screen text. Your signs pile up on the home page: tap one to hold it up, or tap
+its pencil and type straight onto it.
 
 ## Features
 
-- Edit and Present modes with immersive landscape presentation.
-- Multiple pages with add, delete, select, and reorder controls.
-- Auto-fit typography that recalculates for the available portrait or landscape canvas.
-- Modern, display, editorial, and mono font choices with vertical-position controls.
-- Rich text/background palettes, including red, presets, and recent messages.
-- Still, scrolling, text blinking, background flashing, invert, and opt-in full-strobe motion.
+- Any number of saved signs, each a stripe of its own colours. Search, reorder, duplicate, and
+  delete them with undo.
+- The sign is the editor: words grow and stretch until they fill it, whatever you type.
+- Turn the phone sideways to show the sign, and back to go on editing. "Show it" does the same when
+  rotation is locked.
+- As many pages as a sign needs, each with its own look. Add, duplicate, delete with undo, and
+  reorder them by dragging or from a menu.
+- Colour pairs that read well from a distance, or any mix of text and background colour.
+- Modern, display, editorial, and mono letters, at the top, in the middle, or at the bottom.
+- Still, scrolling, blinking, flashing, and inverting signs, and an opt-in full strobe.
 - Optional PowerPoint-era page transitions: fade, wipe, blinds, checkerboard, and spin.
-- Optional tap actions: invert, flash, beep, or advance to the next page.
-- Reduced-motion handling, keep-screen-awake presentation, and local persistence.
+- Optional tap actions: invert, flash, beep, or go to the next page.
+- Works offline, follows Android's dark theme, and stays still when animations are turned off.
 - Optional, redacted crash reports controlled from Settings.
 
 ## Automation intents
@@ -34,8 +38,8 @@ names are also available as `AughIntents` when depending on the app's source/API
   `EXTRA_PAGES`, plus optional styling extras such as `EXTRA_FOREGROUND`, `EXTRA_BACKGROUND`,
   `EXTRA_FONT`, `EXTRA_ANIMATION`, `EXTRA_SPEED`, `EXTRA_BLINK_INTENSITY`, `EXTRA_TRANSITION`,
   `EXTRA_TAP_ACTION`, and `EXTRA_KEEP_SCREEN_AWAKE`.
-  The presentation is shown as is and is not saved: the pages and the look made in the app stay
-  as they were. What the intent leaves out comes from them.
+  The presentation is shown as is and is not saved: the signs made in the app stay as they were.
+  What the intent leaves out comes from the sign last edited or shown.
 - `dev.pschmitt.augh.action.NEXT_PAGE` and `PREVIOUS_PAGE` switch presentation pages.
 - `dev.pschmitt.augh.action.TRIGGER_ACTION` performs the configured tap action as if the
   presentation had been tapped.
@@ -57,8 +61,9 @@ adb shell am start -n dev.pschmitt.augh/.MainActivity \
 ## Screenshots
 
 <p>
-  <img src="docs/images/editor.png" alt="AUGH! editor with logo, presets, preview, and page controls" width="48%">
-  <img src="docs/images/present.png" alt="AUGH! full-screen presentation" width="48%">
+  <img src="docs/images/home.png" alt="AUGH! home page with signs as full-width stripes" width="24%">
+  <img src="docs/images/editor.png" alt="AUGH! editor with the sign above its pages and colours" width="24%">
+  <img src="docs/images/present.png" alt="AUGH! sign shown in landscape" width="48%">
 </p>
 
 ## Install
@@ -119,4 +124,8 @@ resolved through [adbhub](https://github.com/pschmitt/adbhub) (`just deploy DEV`
 The debug application id is `dev.pschmitt.augh.debug`.
 
 See [AGENTS.md](AGENTS.md) for repository conventions and [TODO.md](TODO.md) for the running
-backlog. This project is licensed under [GPL-3.0](LICENSE).
+backlog. This project is licensed under [GPL-3.0](LICENSE). The bundled [Archivo][archivo] typeface is
+licensed under the [SIL Open Font License 1.1](app/src/main/assets/licenses/Archivo-OFL.txt); its
+[line metrics are modified](app/src/main/assets/licenses/README.txt).
+
+[archivo]: https://github.com/Omnibus-Type/Archivo

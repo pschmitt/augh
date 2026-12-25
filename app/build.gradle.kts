@@ -117,6 +117,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.uiautomator)
     androidTestImplementation(libs.fastlane.screengrab)
     testImplementation(libs.junit)
+    // The org.json in android.jar is a stub in unit tests
+    testImplementation(libs.json)
 }
 
 // Upload R8 mappings when CI supplies its Sentry token. Keep plugin instrumentation and telemetry

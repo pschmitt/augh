@@ -1,9 +1,10 @@
-AUGH! is a colorful Android sign maker for custom full-screen text. Build a deck of pages, choose an absurd presentation style, and swipe through it when the moment arrives.
+AUGH! is a colorful Android sign maker for custom full-screen text. Your signs pile up on the home page: tap one to hold it up, or type straight onto it.
 
 Features:
-- Edit and Present modes with immersive landscape presentation
-- Multiple pages with add, delete, select, and reorder controls
-- Auto-fit typography for portrait or landscape
-- Modern, display, editorial, and mono font choices
-- Rich text/background palettes, presets, and recent messages
+- Save as many signs as you like, each in its own colours
+- Words that grow and stretch until they fill the sign
+- Turn the phone sideways to show the sign, and back to go on editing
+- Several pages per sign, each with its own look
+- Colour pairs that read well from a distance, or your own mix
+- Modern, display, editorial, and mono letters
 - Still, scrolling, blinking, and flashing motion, including an opt-in full-strobe mode

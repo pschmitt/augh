@@ -2,7 +2,9 @@
 
 Captures Play Store listing screenshots with [fastlane screengrab][screengrab], driven by the
 `ScreenshotTest` instrumented test (`app/src/androidTest/kotlin/dev/pschmitt/augh/ScreenshotTest.kt`).
-Scope is intentionally narrow for now: **en-US only**, editor + full-screen present + about.
+It saves a few made-up signs first, then captures the home page (`01_home`), the editor with its
+three tools (`02_editor`, `03_letters`, `04_motion`), and a sign held up (`05_present`). **en-US
+only** for now.
 
 Fastlane regenerates `fastlane/README.md` itself on every run, so this doc lives outside
 `fastlane/` to avoid being overwritten.

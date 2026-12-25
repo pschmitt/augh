@@ -1,6 +1,6 @@
 # AUGH! Privacy Policy
 
-**Effective date:** 2026-08-03
+**Effective date:** 2026-12-25
 
 AUGH! is a local-first Android sign maker. This privacy policy describes the information
 handled by the AUGH! app (`dev.pschmitt.augh`).
@@ -16,7 +16,7 @@ and view hierarchies. Stack frames retain code locations and exception types for
 may process the network address used to submit a report and derive coarse location, such as city or
 country, even though raw IP address storage is disabled for the project.
 
-The app does not request runtime permissions. Sign text, pages, recent messages, colors, fonts,
+The app does not request runtime permissions. Saved signs, their pages, recent messages, colors, fonts,
 animation choices, and other settings are stored locally on the device using Android application
 storage. They are not uploaded by AUGH!. Removing the app or clearing its application data
 removes this locally stored information according to Android's normal behavior.
