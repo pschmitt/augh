@@ -17,7 +17,9 @@ local_dist := env_var_or_default("AUGH_DIST_DIR", "./dist")
 default_abi := ""
 
 source_commit := `git rev-parse HEAD`
-gradle_extra_props := "-PaughCommit=" + source_commit
+# Counted here: the remote copy has no git history.
+version_code := `scripts/version-code.sh`
+gradle_extra_props := "-PaughCommit=" + source_commit + " -PversionCode=" + version_code
 
 # No CI signing keystore configured - `build variant=release` falls back to build.gradle.kts's own
 # (debug-key) release signing config. rbw_keystore_entry/keystore_*_attachment/ci_tmp_dir_name are

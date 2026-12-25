@@ -89,8 +89,8 @@ Managing apps declaratively with [declaroid](https://github.com/pschmitt/declaro
 ### Google Play publishing
 
 The `Play Store` workflow publishes signed Android App Bundles to the internal-testing track when
-a semantic-version tag such as `1.0.0` is pushed. Version codes are derived from the tag, so each
-new semantic version produces a higher Play version code.
+a semantic-version tag such as `1.0.0` is pushed. The version code counts commits
+(`scripts/version-code.sh`), as in every other build, so each later commit has a higher one.
 
 Before the first tag, complete the one-time setup:
 
