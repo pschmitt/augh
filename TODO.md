@@ -1,5 +1,14 @@
 # TODO
 
+## AUG-94: Register tagged versions with Sentry
+
+- [x] `sentry-release.yaml` registers each tagged version under the name the app reports (`augh@<version>+<commit>`),
+      through the shared `sentry-release` action. Before, an issue could not be resolved in a version
+      until a report from it had arrived
+- [x] It can be started by hand for a tag that was missed
+
+State: **done**, 2026-12-29.
+
 ## AUG-93: a pile of signs, and the sign as the editor
 
 - [x] Home page with every saved sign as a full-width stripe; show, edit, search, move, duplicate,

@@ -1,0 +1,45 @@
+name: Sentry Release
+
+# Tells Sentry about every tagged version, so that an issue can be resolved in it before the first
+# error report from that version arrives (AUG-94). Run by hand for a tag that was missed.
+
+on:
+  push:
+    tags:
+      - v*
+      - '*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version tag to register, e.g. 1.1.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  register:
+    name: Register version
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      - name: Check that the tag matches the app's version
+        # The app reports the version from this file, not the tag.
+        run: grep -qF "gradleProperty(\"versionName\").orElse(\"${TAG#v}\")" app/build.gradle.kts
+
+      - name: Register the version with Sentry
+        uses: pschmitt/ci-workflows/.github/actions/sentry-release@main
+        with:
+          project: augh
+          # The name set in SentryReporting.kt; CI builds report the full commit hash.
+          release: augh@{version}+{commit}
+          tag: ${{ env.TAG }}
+          auth-token: ${{ secrets.SENTRY_AUTH_TOKEN }}
