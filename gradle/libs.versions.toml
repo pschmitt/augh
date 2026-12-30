@@ -13,7 +13,7 @@ junit = "4.13.2"
 json = "20250517"
 kotlin = "2.5.0"
 screengrab = "2.1.1"
-sentry = "8.69.0"
+sentry = "8.69.1"
 sentry-gradle-plugin = "6.29.0"
 
 [libraries]
